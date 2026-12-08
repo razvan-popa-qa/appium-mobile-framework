@@ -5,7 +5,9 @@ import io.appium.java_client.AppiumBy;
 import io.appium.java_client.pagefactory.AndroidFindBy;
 import io.appium.java_client.pagefactory.iOSXCUITFindBy;
 import io.qameta.allure.Step;
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import java.util.List;
 
@@ -44,9 +46,11 @@ public class CatalogScreen extends BaseScreen {
         // A locator built at runtime, because the product name is only known when the test runs.
         // In a product card only the image is clickable (the name text is not), so UiSelector finds
         // the text that matches exactly, then fromParent() picks the image in that same card.
-        WebElement product = driver.findElement(AppiumBy.androidUIAutomator(
+        // wait.until(...) retries the search until the catalog has loaded, instead of failing at once.
+        By productImage = AppiumBy.androidUIAutomator(
                 "new UiSelector().text(\"" + productName + "\")"
-                        + ".fromParent(new UiSelector().resourceId(\"com.saucelabs.mydemoapp.android:id/productIV\"))"));
+                        + ".fromParent(new UiSelector().resourceId(\"com.saucelabs.mydemoapp.android:id/productIV\"))");
+        WebElement product = wait.until(ExpectedConditions.visibilityOfElementLocated(productImage));
         tap(product);
         return new ProductDetailsScreen();
     }
