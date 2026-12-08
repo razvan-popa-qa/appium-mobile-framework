@@ -42,9 +42,11 @@ public class CatalogScreen extends BaseScreen {
     @Step("Open product \"{productName}\"")
     public ProductDetailsScreen openProduct(String productName) {
         // A locator built at runtime, because the product name is only known when the test runs.
-        // On Android, UiAutomator's UiSelector finds the element whose text matches exactly.
-        WebElement product = driver.findElement(
-                AppiumBy.androidUIAutomator("new UiSelector().text(\"" + productName + "\")"));
+        // In a product card only the image is clickable (the name text is not), so UiSelector finds
+        // the text that matches exactly, then fromParent() picks the image in that same card.
+        WebElement product = driver.findElement(AppiumBy.androidUIAutomator(
+                "new UiSelector().text(\"" + productName + "\")"
+                        + ".fromParent(new UiSelector().resourceId(\"com.saucelabs.mydemoapp.android:id/productIV\"))"));
         tap(product);
         return new ProductDetailsScreen();
     }

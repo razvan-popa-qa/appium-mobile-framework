@@ -77,7 +77,7 @@ The mobile version of page objects: one class per app screen.
 In order of preference:
 1. **accessibility id** (`content-desc` on Android, accessibility identifier on iOS): designed for assistive tools, stable, and works on both platforms.
 2. **resource-id** (`id = "cartTV"`, Android): Appium adds the app package in front.
-3. **UiAutomator selector** (`AppiumBy.androidUIAutomator(...)`): for locators built at runtime, such as "the product with this name".
+3. **UiAutomator selector** (`AppiumBy.androidUIAutomator(...)`): for locators built at runtime. `CatalogScreen.openProduct` finds the card whose text is the product name, then its image with `fromParent(...)`, because in the demo app only the image is tappable.
 
 XPath is avoided: it is slow on mobile and breaks when the layout changes.
 

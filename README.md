@@ -52,6 +52,7 @@ apps/my-demo-app-android.apk
    ```bash
    appium
    ```
+   Open this terminal after `ANDROID_HOME` is set, or Appium won't find the Android SDK.
 3. Run the tests from the project folder:
 
 | Command | What it runs |
@@ -66,10 +67,11 @@ Any setting in the `.properties` files can be overridden the same way, e.g. `-Da
 
 ## Reports
 
-Each run writes raw results to `target/allure-results`. To view them:
+Each run writes raw results to `target/allure-results`. They add up across runs, so start with a clean folder (`mvn clean test`) when you want a report of one run only. To view them:
 
 ```bash
 mvn allure:serve        # build a temporary report and open it in the browser
+mvn allure:report       # or write it to target/site/allure-maven-plugin/index.html
 # or, with the Allure CLI installed:
 allure serve target/allure-results
 ```

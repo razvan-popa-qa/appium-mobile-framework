@@ -29,6 +29,14 @@ public class ProductDetailsScreen extends BaseScreen {
     @iOSXCUITFindBy(accessibility = "Add To Cart")
     private WebElement addToCartButton;
 
+    /**
+     * Waits until the screen has loaded. The catalog title and this screen's product name share
+     * the id "productTV", so reading it during the transition would grab the catalog's title.
+     */
+    public ProductDetailsScreen() {
+        waitForVisible(addToCartButton);
+    }
+
     public String getProductName() {
         return textOf(productName);
     }

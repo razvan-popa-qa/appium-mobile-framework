@@ -47,6 +47,8 @@ public class CartScreen extends BaseScreen {
 
     @Step("Remove the first product from the cart")
     public CartScreen removeFirstProduct() {
+        // The list is looked up when used; right after opening the cart it can still be empty.
+        wait.until(d -> !removeButtons.isEmpty());
         tap(removeButtons.get(0));
         return this;
     }
