@@ -1,5 +1,8 @@
 # Appium Mobile Test Automation Framework
 
+[![Mobile tests](https://github.com/razvan-popa-qa/appium-mobile-framework/actions/workflows/tests.yml/badge.svg)](https://github.com/razvan-popa-qa/appium-mobile-framework/actions/workflows/tests.yml)
+[![Allure report](https://img.shields.io/badge/Allure-report-orange)](https://razvan-popa-qa.github.io/appium-mobile-framework/)
+
 A mobile UI test automation framework built with **Java 21**, **Appium**, **TestNG** and **Maven**, testing the Sauce Labs [My Demo App](https://github.com/saucelabs/my-demo-app-android) on Android. The structure is ready for iOS too.
 
 It is a learning and portfolio project showing how a real-world mobile framework is put together: Screen Object Model, one driver factory for Android and iOS, layered configuration, test data separated from tests, TestNG groups, and **Allure** reporting with screenshots on failure.
@@ -67,6 +70,8 @@ Any setting in the `.properties` files can be overridden the same way, e.g. `-Da
 
 ## Reports
 
+**Live Allure report from CI** (latest run on `main`): https://razvan-popa-qa.github.io/appium-mobile-framework/
+
 Each run writes raw results to `target/allure-results`. They add up across runs, so start with a clean folder (`mvn clean test`) when you want a report of one run only. To view them:
 
 ```bash
@@ -91,7 +96,8 @@ iOS locators in the screen classes are starting points taken from the iOS demo a
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the pieces fit together and why
 - [docs/HOW-TO.md](docs/HOW-TO.md): adding a screen, a test, a locator; debugging failures
+- [docs/CI.md](docs/CI.md): the GitHub Actions workflow, the CI emulator and the published report
 
 ## Tech stack
 
-Java 21 · Maven · Appium java-client · Selenium support · TestNG · Allure Report · AspectJ (for Allure steps)
+Java 21 · Maven · Appium java-client · Selenium support · TestNG · Allure Report · AspectJ (for Allure steps) · GitHub Actions · GitHub Pages

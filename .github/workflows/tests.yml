@@ -1,0 +1,169 @@
+# Runs the Appium tests on an Android emulator on GitHub's servers and publishes the
+# Allure report to GitHub Pages. Line-by-line explanation: docs/CI.md
+name: Mobile tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:          # "Run workflow" button, with a choice of test group
+    inputs:
+      groups:
+        description: Test group to run
+        type: choice
+        options: [regression, smoke]
+        default: regression
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The demo app version the tests are written for (see apps/README.md).
+  APP_URL: https://github.com/saucelabs/my-demo-app-android/releases/download/2.3.0/mda-2.3.0-27.apk
+  API_LEVEL: 35
+
+jobs:
+  test:
+    name: Android emulator (API 35)
+    runs-on: ubuntu-latest      # Linux runners support hardware acceleration (KVM) for fast emulators
+    timeout-minutes: 45
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven            # reuse downloaded Maven libraries between runs
+
+      - name: Set up Node.js (for Appium)
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Install Appium and the UiAutomator2 driver
+        run: |
+          npm install -g appium
+          appium driver install uiautomator2
+          appium -v
+
+      - name: Download the demo app
+        run: curl -sfL "$APP_URL" -o apps/my-demo-app-android.apk
+
+      # Compile and download all Maven libraries now, so the emulator isn't idling while Maven downloads.
+      - name: Compile
+        run: mvn -B -q test-compile
+
+      # Let the emulator use the processor's virtualisation (KVM); without it the emulator is far too slow.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Start Appium in the background. It keeps running for the following steps; its log is saved below.
+      - name: Start Appium server
+        run: |
+          nohup appium --log-timestamp > appium.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4723/status > /dev/null && echo "Appium is up" && exit 0
+            sleep 2
+          done
+          echo "Appium did not start"; cat appium.log; exit 1
+
+      # Creates the emulator, waits until it has booted, runs the script, then shuts it down.
+      - name: Run tests on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # ANDROID_HOME is already set on GitHub's Ubuntu runners, so Appium finds the SDK.
+          script: mvn -B test -Dgroups=${{ inputs.groups || 'regression' }}
+
+      - name: Save Allure results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results
+          path: target/allure-results/
+          retention-days: 14
+
+      - name: Save Appium and Surefire logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs
+          path: |
+            appium.log
+            target/surefire-reports/
+          retention-days: 14
+
+  report:
+    name: Publish Allure report
+    needs: test
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Set up Java (needed by the Allure CLI)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Download Allure results
+        uses: actions/download-artifact@v8
+        with:
+          name: allure-results
+          path: allure-results
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Fetch report history
+        run: |
+          mkdir -p allure-results/history
+          for f in history.json history-trend.json duration-trend.json categories-trend.json retry-trend.json; do
+            curl -sfL "${{ steps.pages.outputs.base_url }}/history/$f" -o "allure-results/history/$f" || true
+          done
+
+      - name: Add build info
+        run: |
+          cat > allure-results/executor.json <<JSON
+          {
+            "name": "GitHub Actions",
+            "type": "github",
+            "buildName": "Run #${{ github.run_number }}",
+            "buildUrl": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+            "reportUrl": "${{ steps.pages.outputs.base_url }}"
+          }
+          JSON
+
+      - name: Generate Allure report
+        run: npx --yes allure-commandline@2.46.2 generate allure-results --clean -o allure-report
+
+      - name: Upload report for Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: allure-report
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5
